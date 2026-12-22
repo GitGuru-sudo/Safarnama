@@ -14,6 +14,7 @@ import { ChevronLeft, ChevronRight, LockKeyhole, MapPin, RefreshCw, Sparkles } f
 import { Image } from 'expo-image';
 import type { Destination, Meetup, Spot } from '@/types/db';
 import { useTheme } from '@/store/session';
+import { BrandMark } from '@/components/BrandMark';
 
 export function Screen({ children, style, ...props }: ViewProps) {
   const { colors } = useTheme();
@@ -197,7 +198,7 @@ export function AppHeader({ title, coins, onBack }: { title: string; coins?: num
           <Text style={{ color: colors.primary, fontSize: 16, fontFamily: 'Inter_600SemiBold' }}>Back</Text>
         </Pressable>
       ) : (
-        <View style={{ minWidth: 64, minHeight: 44 }} />
+        <View style={{ minWidth: 64, minHeight: 44, justifyContent: 'center' }}><BrandMark size={44} framed /></View>
       )}
       <Text
         numberOfLines={1}

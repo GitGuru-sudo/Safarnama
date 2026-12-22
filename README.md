@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/brand/app-icon.svg" alt="Safarnama - a winding trail through the mountains" width="112" height="112" />
+</p>
+
 ﻿# Safarnama — Explore, Unlock & Travel Together
 
 > A travel discovery and community app for finding destinations, sharing local stories, and meeting fellow travellers.
@@ -43,6 +47,12 @@ Other highlights include email/password authentication, traveller onboarding, pr
 - **Data/cache:** TanStack Query, AsyncStorage, NetInfo, offline outbox
 - **UI:** NativeWind, Expo Image, Reanimated, Lucide icons, Poppins and Inter
 - **Web hosting:** Serverpod Cloud static web hosting
+
+### Brand assets
+
+The Safarnama icon pairs teal mountain peaks with a winding S-shaped trail and an orange sun. The same identity appears in the app, browser tab, and native build configuration.
+
+[View the SVG logo](assets/brand/logo.svg) | [App icon](assets/icon.png) | [Design tokens and asset guide](docs/ui.md#brand-identity)
 
 ## Get started
 

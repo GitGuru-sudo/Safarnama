@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none" role="img" aria-labelledby="title description">
+  <title id="title">Safarnama</title>
+  <desc id="description">A winding S-shaped trail through teal mountains beneath an orange sun.</desc>
+  <path d="M30 199 105 59a12 12 0 0 1 21 0l37 69 21-35a10 10 0 0 1 18 1l44 105H30ZM130 128c-29 0-36 13-16 22l27 12c27 13 8 29-28 37H77c54-12 68-21 42-32l-19-8c-39-17-14-44 25-44l5 13Z" fill="#14B8A6" fill-rule="evenodd"/>
+  <path d="m105 59-34 64 28-12 16 12 16-13 17 9-22-60a12 12 0 0 0-21 0Z" fill="#F4E9D8"/>
+  <circle cx="190" cy="56" r="19" fill="#F97316"/>
+</svg>
