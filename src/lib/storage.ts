@@ -1,0 +1,3 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+export const CACHE_VERSION = 'safarnama-cache-v1';
+export async function clearAppStorage(): Promise<void> { const keys = await AsyncStorage.getAllKeys(); const appKeys = keys.filter((key) => key.startsWith('safarnama:') || key.startsWith('safarnama-') || key === 'safarnama:query-cache-v1'); if (appKeys.length) await AsyncStorage.multiRemove(appKeys); }

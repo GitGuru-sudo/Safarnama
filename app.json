@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Safarnama",
+    "slug": "safarnama",
+    "scheme": "safarnama",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Find travel meetups near you. You can also browse without sharing your location."
+        }
+      ],
+      "expo-image",
+      "expo-splash-screen",
+      "expo-status-bar",
+      "@react-native-community/datetimepicker"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.safarnama.community"
+    },
+    "android": {
+      "package": "app.safarnama.community"
+    }
+  }
+}
