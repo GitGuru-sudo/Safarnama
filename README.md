@@ -1,54 +1,141 @@
-﻿# Safarnama
+﻿# Safarnama — Explore, Unlock & Travel Together
 
-Safarnama is a coin-powered travel community MVP built with Expo Router, React Native, TypeScript, and Supabase.
+> A travel discovery and community app for finding destinations, sharing local stories, and meeting fellow travellers.
 
-## Setup
+[**Open the live web app →**](https://safarnama-host.serverpod.space) · [Report a bug](https://github.com/GitGuru-sudo/Safarnama/issues) · [Browse the source](https://github.com/GitGuru-sudo/Safarnama)
 
-1. Copy `.env.example` to `.env`.
-2. Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
-3. Run `supabase/migrations/202612220001_safarnama_security.sql` in the Supabase SQL editor.
-4. Run `supabase/migrations/202612220002_safarnama_profile_posts.sql` after it; this adds traveller-profile fields, the private city-post feed, likes, image bucket, RPCs, and RLS.
-5. Install packages with `npm install`.
-6. Start with `npx expo start -c` and scan the QR code in the latest Expo Go.
+Safarnama is a cross-platform travel community MVP built with **Expo, React Native, Expo Router, TypeScript, and Supabase**. Travellers discover destinations, unlock places with in-app coins, browse local spots, coordinate meetups, and share destination-based posts with photos and likes.
 
-The app never uses a service role key. Do not put secrets in the client bundle.
+> **Hosting note:** The web export is served on Serverpod Cloud. Serverpod handles static web hosting and a health-check endpoint; **Supabase remains the app’s authentication and data backend**.
 
-## Device smoke-test runbook
+## Contents
 
-See [`TESTING.md`](TESTING.md) for Android USB setup, test steps, and the report template.
+- [About Safarnama](#about-safarnama)
+- [What you can do](#what-you-can-do)
+- [Technology](#technology)
+- [Get started](#get-started)
+- [Supabase setup](#supabase-setup)
+- [Run and test](#run-and-test)
+- [Web deployment](#web-deployment)
+- [Project layout](#project-layout)
+- [Security notes](#security-notes)
 
-## Manual test script
+## About Safarnama
 
-- Create an account, complete onboarding, and confirm the profile starts with 1000 coins.
-- Unlock a destination and confirm the server balance becomes 998.
-- Open the same destination again and confirm it is already unlocked.
-- Host a meetup with a future date and valid contact details.
-- From a second account, request to join; from the host account, approve the request.
-- Confirm the contact is only returned after approval.
-- Open the Stories tab from the bottom navigation after unlocking a city; publish a text blog post, publish a photo with a caption, and like/unlike both.
-- Open a locked city and confirm its spots, meetup action, and Stories route remain unavailable until unlock.
-- Turn on airplane mode: the offline banner appears, cached destinations still load, unlock is blocked, and a new meetup is marked pending sync.
-- Reconnect and confirm the queued write is flushed once using its idempotency key.
+Safarnama (सफ़रनामा, “travelogue”) brings destination discovery and traveller community features together. Browse seeded destinations such as Manali, Goa, Jaipur, and Varanasi; unlock destinations to see their curated spots and community; then post a city story or find a meetup.
 
-## Performance
+The app is designed for mobile and web, with cached browsing for previously loaded travel data, an offline status banner, and queued safe writes that sync when the network returns.
 
-React Query uses stale-while-revalidate defaults, 24-hour destination/spot freshness, 2-minute meetup freshness, and 24-hour garbage collection. Dev profiling should record time-to-first-content for cached screens under 300ms and uncached screens under 1.5s on 4G.
+## What you can do
 
-## Validation
+| Explore | Connect | Share |
+| --- | --- | --- |
+| Browse destinations by terrain and discover spots | Find meetups and request to join | Publish a text story or photo with a caption |
+| Unlock a destination to access its details | Host meetups with date, seats, and contact preferences | Like and unlike destination posts |
+| Open spot directions in Google Maps | Approve or reject join requests as host | Read the feed for unlocked destinations |
 
-- `npm test` â€” 3 friendly-error checks pass.
-- `npx tsc --noEmit` â€” passes.
-- `npx expo-doctor` â€” 20/20 checks pass.
-- `npx expo export --platform web` â€” Metro web bundle exports successfully.
-- The full two-account Supabase flow and airplane-mode flush still require configured Supabase credentials and a device/emulator.
+Other highlights include email/password authentication, traveller onboarding, profile and travel preferences, dark/light themes, location-aware meetup browsing, and cached offline reads.
 
-## Notes
+## Technology
 
-- OAuth requires Supabase provider setup and redirect URLs; email/password is the reliable Expo Go path.
-- Location is requested gracefully and the Local feed falls back to all meetups when permission is denied.
-- Pending safe writes flush in order on reconnect and are dropped after five failed attempts; queued writes are scoped to their owning signed-in account.
-- Contact details are returned only by `get_meetup_contact` to the host or an approved joiner.
-- The two migrations extend the existing seeded schema; a fresh Supabase project must first have the tables and `unlock_destination(p_dest int)` RPC described in the app setup.
-- Social image uploads use the private `post-images` bucket and signed URLs; contact values still come only from `get_meetup_contact`.
+- **App:** Expo SDK, React Native, Expo Router, TypeScript
+- **Backend:** Supabase Auth, Postgres, Row Level Security, RPCs, and private Storage
+- **Data/cache:** TanStack Query, AsyncStorage, NetInfo, offline outbox
+- **UI:** NativeWind, Expo Image, Reanimated, Lucide icons, Poppins and Inter
+- **Web hosting:** Serverpod Cloud static web hosting
 
+## Get started
 
+### Prerequisites
+
+- Node.js and npm
+- Expo Go on a supported mobile device, or a browser for the web build
+- A Supabase project with the Safarnama base schema, seeded destinations/spots, profile trigger, and `unlock_destination(p_dest int)` RPC
+
+### Install and configure
+
+```bash
+git clone https://github.com/GitGuru-sudo/Safarnama.git
+cd Safarnama
+npm install
+```
+
+Create a local `.env` file from `.env.example` and fill in the public client configuration:
+
+```env
+EXPO_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
+```
+
+Never place a Supabase service-role key in the app or web bundle.
+
+### Launch
+
+```bash
+npx expo start -c
+```
+
+Scan the QR code using Expo Go. To run the web app locally:
+
+```bash
+npx expo start --web
+```
+
+## Supabase setup
+
+The base Safarnama schema is assumed to exist already. Apply the repository migrations in order using the Supabase SQL editor or your normal migration workflow:
+
+1. `supabase/migrations/202612220001_safarnama_security.sql` — security policies, meetup operations, and supporting indexes/RPCs.
+2. `supabase/migrations/202612220002_safarnama_profile_posts.sql` — additional traveller-profile fields and destination posts, likes, image storage, and policies.
+
+The migrations extend the existing schema; they do not replace the initial tables, seeded destinations, or unlock RPC. Review each migration against your Supabase project before applying it.
+
+## Run and test
+
+```bash
+npm run typecheck
+npm test
+npx expo-doctor
+npx expo export -p web
+```
+
+The manual end-to-end flow is: sign up → complete onboarding → verify the initial 1,000-coin balance → unlock a destination → host a future meetup → request to join from another account → approve as host → verify contact access after approval. Also test destination stories, photo uploads, likes, theme changes, and airplane-mode behavior.
+
+A configured Supabase project and two test accounts are needed for the complete backend flow. Do not use real passwords, access tokens, or personal contact details in screenshots or reports.
+
+## Web deployment
+
+**Live app:** [safarnama-host.serverpod.space](https://safarnama-host.serverpod.space)
+
+The Expo web bundle is deployed as static assets to Serverpod Cloud. A lightweight health check is available at [`/ping`](https://safarnama-host.serverpod.space/ping). The app itself continues to call Supabase for authentication and application data; the Serverpod endpoints are not currently the app’s data API.
+
+To rebuild the web export locally:
+
+```bash
+npx expo export -p web
+```
+
+## Project layout
+
+```text
+app/                  Expo Router screens and navigation
+src/api/              Supabase data access
+src/components/       Reusable UI and post components
+src/data/             Offline first-launch seed data
+src/lib/              Supabase, networking, storage, and error helpers
+src/store/            Session and offline outbox state
+src/types/            TypeScript database models
+supabase/migrations/  Incremental database and RLS changes
+```
+
+## Security notes
+
+- Coin balances are changed through database RPCs, never direct client updates.
+- Row Level Security controls profile, meetup, destination, and social data access.
+- Meetup contact details are returned only through the authorized contact flow.
+- Post images are stored in a private bucket and accessed with signed URLs.
+- `.env` is local-only; only the Supabase anon/publishable key belongs in the Expo client configuration.
+
+---
+
+Built for travellers who want to discover a place, hear from locals, and meet people along the way. 🌍
