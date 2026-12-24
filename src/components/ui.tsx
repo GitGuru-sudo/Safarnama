@@ -95,6 +95,7 @@ export function JournalPill({ label, colors }: { label: string; colors: ReturnTy
 export function Button({
   children,
   loading,
+  loadingIndicator,
   variant = 'primary',
   disabled,
   style,
@@ -103,6 +104,7 @@ export function Button({
 }: Omit<PressableProps, 'children' | 'style'> & {
   children: React.ReactNode;
   loading?: boolean;
+  loadingIndicator?: React.ReactNode;
   variant?: 'primary' | 'secondary' | 'ghost' | 'paper';
   style?: StyleProp<ViewStyle>;
 }) {
@@ -137,7 +139,7 @@ export function Button({
       {...props}
     >
       {loading ? (
-        <ActivityIndicator color={palette.spin} />
+        loadingIndicator ?? <ActivityIndicator color={palette.spin} />
       ) : isText ? (
         <Text style={{ color: palette.text, fontFamily: 'Inter_600SemiBold', fontSize: 15, textAlign: 'center' }}>
           {children}
