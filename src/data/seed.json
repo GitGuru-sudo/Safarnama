@@ -1,14 +1,302 @@
 [
- {"id":1,"name":"Manali","terrain":"mountains","unlock_cost":2,"cover_url":"https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=900&q=80","spots":[{"name":"Solang Valley","category":"photo","description":"A bright alpine valley for views, walks, and slow mornings.","lat":32.3167,"lng":77.1550},{"name":"Mall Road","category":"shopping","description":"Local woollens, caf?s, and a lively evening stroll.","lat":32.2396,"lng":77.1887}]},
- {"id":2,"name":"Shimla","terrain":"mountains","unlock_cost":2,"cover_url":"https://images.unsplash.com/photo-1597074866923-dc0589150358?auto=format&fit=crop&w=900&q=80","spots":[{"name":"The Ridge","category":"photo","description":"Open mountain views in the heart of Shimla.","lat":31.1048,"lng":77.1734},{"name":"Christ Church","category":"historical","description":"A landmark neo-Gothic church overlooking the Ridge.","lat":31.1040,"lng":77.1740}]},
- {"id":3,"name":"Leh","terrain":"mountains","unlock_cost":2,"cover_url":"https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=900&q=80","spots":[{"name":"Shanti Stupa","category":"historical","description":"A peaceful hilltop monument with Himalayan panoramas.","lat":34.1526,"lng":77.5771},{"name":"Leh Market","category":"street food","description":"Warm up with momos, thukpa, and local tea.","lat":34.1642,"lng":77.5848}]},
- {"id":4,"name":"Darjeeling","terrain":"mountains","unlock_cost":2,"cover_url":"https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=900&q=80","spots":[{"name":"Tiger Hill","category":"photo","description":"Early light and unforgettable Kanchenjunga views.","lat":27.0120,"lng":88.2636},{"name":"Batasia Loop","category":"photo","description":"A scenic railway loop surrounded by gardens.","lat":27.0062,"lng":88.2447}]},
- {"id":5,"name":"Munnar","terrain":"mountains","unlock_cost":2,"cover_url":"https://images.unsplash.com/photo-1593693411515-c20261bcad6e?auto=format&fit=crop&w=900&q=80","spots":[{"name":"Tea Gardens","category":"photo","description":"Hills textured with tea and cool morning air.","lat":10.0889,"lng":77.0595},{"name":"Top Station","category":"photo","description":"A high viewpoint over the Western Ghats.","lat":10.1200,"lng":77.2640}]},
- {"id":6,"name":"Rishikesh","terrain":"mountains","unlock_cost":2,"cover_url":"https://images.unsplash.com/photo-1605649487212-47bdab064df7?auto=format&fit=crop&w=900&q=80","spots":[{"name":"Laxman Jhula","category":"historical","description":"Iconic riverside bridge and temple-town walks.","lat":30.1250,"lng":78.3247},{"name":"Ganga Aarti","category":"historical","description":"A luminous evening ritual by the river.","lat":30.1038,"lng":78.2948}]},
- {"id":7,"name":"Goa","terrain":"beach","unlock_cost":2,"cover_url":"https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=900&q=80","spots":[{"name":"Palolem Beach","category":"photo","description":"A crescent beach for sunsets and quiet swims.","lat":15.0100,"lng":74.0232},{"name":"Fontainhas","category":"historical","description":"Colourful lanes and old Portuguese architecture.","lat":15.4909,"lng":73.8278}]},
- {"id":8,"name":"Alleppey","terrain":"beach","unlock_cost":2,"cover_url":"https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=900&q=80","spots":[{"name":"Alleppey Beach","category":"photo","description":"A long, breezy shoreline for golden-hour walks.","lat":9.4981,"lng":76.3388},{"name":"Backwater Market","category":"street food","description":"Kerala flavours and small-town riverside energy.","lat":9.4981,"lng":76.3310}]},
- {"id":9,"name":"Jaipur","terrain":"city","unlock_cost":2,"cover_url":"https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&w=900&q=80","spots":[{"name":"Amber Fort","category":"historical","description":"A hilltop fort full of courtyards, stories, and light.","lat":26.9855,"lng":75.8513},{"name":"Johari Bazaar","category":"shopping","description":"Jewellery, textiles, and colourful street scenes.","lat":26.9166,"lng":75.8267}]},
- {"id":10,"name":"Udaipur","terrain":"city","unlock_cost":2,"cover_url":"https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=900&q=80","spots":[{"name":"City Palace","category":"historical","description":"A grand lakeside palace with layered courtyards.","lat":24.5764,"lng":73.6835},{"name":"Lake Pichola","category":"photo","description":"Sunset boat rides and reflective city views.","lat":24.5726,"lng":73.6800}]},
- {"id":11,"name":"Agra","terrain":"city","unlock_cost":2,"cover_url":"https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=900&q=80","spots":[{"name":"Taj Mahal","category":"historical","description":"A timeless monument best experienced at first light.","lat":27.1751,"lng":78.0421},{"name":"Sadar Bazaar","category":"street food","description":"A bustling market for petha and local snacks.","lat":27.1767,"lng":78.0081}]},
- {"id":12,"name":"Varanasi","terrain":"city","unlock_cost":2,"cover_url":"https://images.unsplash.com/photo-1561361058-c24cecae35ca?auto=format&fit=crop&w=900&q=80","spots":[{"name":"Dashashwamedh Ghat","category":"historical","description":"The riverfront comes alive with ceremony and song.","lat":25.3060,"lng":83.0107},{"name":"Kachori Gali","category":"street food","description":"A tiny lane packed with bold flavours and local charm.","lat":25.3112,"lng":83.0105}]}
+  {
+    "id": 1,
+    "name": "Manali",
+    "terrain": "mountains",
+    "unlock_cost": 2,
+    "cover_url": "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=900&q=80",
+    "spots": [
+      {
+        "name": "Solang Valley",
+        "category": "photo",
+        "description": "A bright alpine valley for views, walks, and slow mornings.",
+        "lat": 32.3167,
+        "lng": 77.155,
+        "spot_index": 0
+      },
+      {
+        "name": "Mall Road",
+        "category": "shopping",
+        "description": "Local woollens, cafés, and a lively evening stroll.",
+        "lat": 32.2396,
+        "lng": 77.1887,
+        "spot_index": 1
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Shimla",
+    "terrain": "mountains",
+    "unlock_cost": 2,
+    "cover_url": "https://images.unsplash.com/photo-1597074866923-dc0589150358?auto=format&fit=crop&w=900&q=80",
+    "spots": [
+      {
+        "name": "The Ridge",
+        "category": "photo",
+        "description": "Open mountain views in the heart of Shimla.",
+        "lat": 31.1048,
+        "lng": 77.1734,
+        "spot_index": 0
+      },
+      {
+        "name": "Christ Church",
+        "category": "historical",
+        "description": "A landmark neo-Gothic church overlooking the Ridge.",
+        "lat": 31.104,
+        "lng": 77.174,
+        "spot_index": 1
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Leh",
+    "terrain": "mountains",
+    "unlock_cost": 2,
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Aerial_view_of_landscape_of_Ladakh_01.jpg/1280px-Aerial_view_of_landscape_of_Ladakh_01.jpg",
+    "spots": [
+      {
+        "name": "Shanti Stupa",
+        "category": "historical",
+        "description": "A peaceful hilltop monument with Himalayan panoramas.",
+        "lat": 34.1526,
+        "lng": 77.5771,
+        "spot_index": 0
+      },
+      {
+        "name": "Leh Market",
+        "category": "street food",
+        "description": "Warm up with momos, thukpa, and local tea.",
+        "lat": 34.1642,
+        "lng": 77.5848,
+        "spot_index": 1
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Darjeeling",
+    "terrain": "mountains",
+    "unlock_cost": 2,
+    "cover_url": "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=900&q=80",
+    "spots": [
+      {
+        "name": "Tiger Hill",
+        "category": "photo",
+        "description": "Early light and unforgettable Kanchenjunga views.",
+        "lat": 27.012,
+        "lng": 88.2636,
+        "spot_index": 0
+      },
+      {
+        "name": "Batasia Loop",
+        "category": "photo",
+        "description": "A scenic railway loop surrounded by gardens.",
+        "lat": 27.0062,
+        "lng": 88.2447,
+        "spot_index": 1
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Munnar",
+    "terrain": "mountains",
+    "unlock_cost": 2,
+    "cover_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Munnar_-_Lockhart_tea_plantation.jpg/1280px-Munnar_-_Lockhart_tea_plantation.jpg",
+    "spots": [
+      {
+        "name": "Tea Gardens",
+        "category": "photo",
+        "description": "Hills textured with tea and cool morning air.",
+        "lat": 10.0889,
+        "lng": 77.0595,
+        "spot_index": 0
+      },
+      {
+        "name": "Top Station",
+        "category": "photo",
+        "description": "A high viewpoint over the Western Ghats.",
+        "lat": 10.12,
+        "lng": 77.264,
+        "spot_index": 1
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "name": "Rishikesh",
+    "terrain": "mountains",
+    "unlock_cost": 2,
+    "cover_url": "https://images.unsplash.com/photo-1605649487212-47bdab064df7?auto=format&fit=crop&w=900&q=80",
+    "spots": [
+      {
+        "name": "Laxman Jhula",
+        "category": "historical",
+        "description": "Iconic riverside bridge and temple-town walks.",
+        "lat": 30.125,
+        "lng": 78.3247,
+        "spot_index": 0
+      },
+      {
+        "name": "Ganga Aarti",
+        "category": "historical",
+        "description": "A luminous evening ritual by the river.",
+        "lat": 30.1038,
+        "lng": 78.2948,
+        "spot_index": 1
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "name": "Goa",
+    "terrain": "beach",
+    "unlock_cost": 2,
+    "cover_url": "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=900&q=80",
+    "spots": [
+      {
+        "name": "Palolem Beach",
+        "category": "photo",
+        "description": "A crescent beach for sunsets and quiet swims.",
+        "lat": 15.01,
+        "lng": 74.0232,
+        "spot_index": 0
+      },
+      {
+        "name": "Fontainhas",
+        "category": "historical",
+        "description": "Colourful lanes and old Portuguese architecture.",
+        "lat": 15.4909,
+        "lng": 73.8278,
+        "spot_index": 1
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "name": "Alleppey",
+    "terrain": "beach",
+    "unlock_cost": 2,
+    "cover_url": "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=900&q=80",
+    "spots": [
+      {
+        "name": "Alleppey Beach",
+        "category": "photo",
+        "description": "A long, breezy shoreline for golden-hour walks.",
+        "lat": 9.4981,
+        "lng": 76.3388,
+        "spot_index": 0
+      },
+      {
+        "name": "Backwater Market",
+        "category": "street food",
+        "description": "Kerala flavours and small-town riverside energy.",
+        "lat": 9.4981,
+        "lng": 76.331,
+        "spot_index": 1
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "name": "Jaipur",
+    "terrain": "city",
+    "unlock_cost": 2,
+    "cover_url": "https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&w=900&q=80",
+    "spots": [
+      {
+        "name": "Amber Fort",
+        "category": "historical",
+        "description": "A hilltop fort full of courtyards, stories, and light.",
+        "lat": 26.9855,
+        "lng": 75.8513,
+        "spot_index": 0
+      },
+      {
+        "name": "Johari Bazaar",
+        "category": "shopping",
+        "description": "Jewellery, textiles, and colourful street scenes.",
+        "lat": 26.9166,
+        "lng": 75.8267,
+        "spot_index": 1
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "name": "Udaipur",
+    "terrain": "city",
+    "unlock_cost": 2,
+    "cover_url": "https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=900&q=80",
+    "spots": [
+      {
+        "name": "City Palace",
+        "category": "historical",
+        "description": "A grand lakeside palace with layered courtyards.",
+        "lat": 24.5764,
+        "lng": 73.6835,
+        "spot_index": 0
+      },
+      {
+        "name": "Lake Pichola",
+        "category": "photo",
+        "description": "Sunset boat rides and reflective city views.",
+        "lat": 24.5726,
+        "lng": 73.68,
+        "spot_index": 1
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "name": "Agra",
+    "terrain": "city",
+    "unlock_cost": 2,
+    "cover_url": "https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=900&q=80",
+    "spots": [
+      {
+        "name": "Taj Mahal",
+        "category": "historical",
+        "description": "A timeless monument best experienced at first light.",
+        "lat": 27.1751,
+        "lng": 78.0421,
+        "spot_index": 0
+      },
+      {
+        "name": "Sadar Bazaar",
+        "category": "street food",
+        "description": "A bustling market for petha and local snacks.",
+        "lat": 27.1767,
+        "lng": 78.0081,
+        "spot_index": 1
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "name": "Varanasi",
+    "terrain": "city",
+    "unlock_cost": 2,
+    "cover_url": "https://images.unsplash.com/photo-1561361058-c24cecae35ca?auto=format&fit=crop&w=900&q=80",
+    "spots": [
+      {
+        "name": "Dashashwamedh Ghat",
+        "category": "historical",
+        "description": "The riverfront comes alive with ceremony and song.",
+        "lat": 25.306,
+        "lng": 83.0107,
+        "spot_index": 0
+      },
+      {
+        "name": "Kachori Gali",
+        "category": "street food",
+        "description": "A tiny lane packed with bold flavours and local charm.",
+        "lat": 25.3112,
+        "lng": 83.0105,
+        "spot_index": 1
+      }
+    ]
+  }
 ]

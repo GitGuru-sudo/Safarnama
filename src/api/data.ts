@@ -5,9 +5,19 @@ import type { MeetupRequestWithDetails } from '@/types/db';
 import { withRetry } from '@/lib/request';
 const seededDestinations = seed as Array<Destination & { spots: Omit<Spot, 'id' | 'destination_id'>[] }>;
 export async function getDestinations(userId?: string): Promise<Destination[]> {
-  const { data, error } = await withRetry(() => supabase.from('destinations').select('id,name,terrain,unlock_cost,cover_url').order('id'));
-  if (error) throw error;
-  const destinations = (data ?? []) as Destination[];
+  const [destResult, spotResult] = await Promise.all([
+    withRetry(() => supabase.from('destinations').select('id,name,terrain,unlock_cost,cover_url').order('id')),
+    withRetry(() => supabase.from('spots').select('destination_id')).catch(() => ({ data: null, error: null })),
+  ]);
+  if (destResult.error) throw destResult.error;
+  const spotCounts = new Map<number, number>();
+  for (const row of ((spotResult.data ?? []) as Array<{ destination_id: number }>)) {
+    spotCounts.set(row.destination_id, (spotCounts.get(row.destination_id) ?? 0) + 1);
+  }
+  const destinations = ((destResult.data ?? []) as Destination[]).map((item) => ({
+    ...item,
+    spot_count: spotCounts.get(item.id) ?? 0,
+  }));
   if (!userId) return destinations;
   const { data: unlocks, error: unlockError } = await withRetry(() => supabase.from('unlocks').select('destination_id').eq('user_id', userId));
   if (unlockError) throw unlockError;
@@ -28,7 +38,15 @@ export async function getMyRequests(userId: string): Promise<Array<{ meetup_id: 
 export async function getMeetupContact(meetupId: number): Promise<{ contact_type: string; contact_value: string } | null> { const { data, error } = await withRetry(() => supabase.rpc('get_meetup_contact', { p_meetup: meetupId })); if (error) throw error; const value = Array.isArray(data) ? data[0] : data; return value ?? null; }
 export async function getDestinationPosts(destinationId: number): Promise<DestinationPost[]> {
   const { data, error } = await withRetry(() => supabase.rpc('get_destination_posts', { p_destination: destinationId }));
-  if (error) throw error;
+  if (error) {
+    const text = (error.message ?? '').toLowerCase();
+    // Gracefully treat locked / not-yet-migrated journals as an empty feed instead
+    // of stranding a raw "Something went wrong" box under the composer.
+    if (text.includes('destination locked') || text.includes('could not find the function') || text.includes('schema cache')) {
+      return [];
+    }
+    throw error;
+  }
   return (data ?? []) as DestinationPost[];
 }
 
@@ -49,7 +67,9 @@ export async function toggleDestinationPostLike(postId: number, liked: boolean):
   const { error } = await withRetry(() => supabase.rpc('toggle_post_like', { p_post: postId, p_liked: liked }), { idempotent: false });
   if (error) throw error;
 }
-export function getSeedDestinations(): Destination[] { return seededDestinations.map(({ spots: _spots, ...destination }) => ({ ...destination, unlocked: false })); }
+export function getSeedDestinations(): Destination[] {
+  return seededDestinations.map(({ spots, ...destination }) => ({ ...destination, unlocked: false, spot_count: spots.length }));
+}
 export function getSeedSpots(destinationId: number): Spot[] { const match = seededDestinations.find((item) => item.id === destinationId); return (match?.spots ?? []).map((spot, index) => ({ ...spot, id: destinationId * 10 + index, destination_id: destinationId })); }
 export function getDestinationCenter(destinationId: number): { latitude: number; longitude: number } | null { const spot = seededDestinations.find((item) => item.id === destinationId)?.spots[0]; return spot ? { latitude: spot.lat, longitude: spot.lng } : null; }
 

@@ -29,6 +29,7 @@ export interface Destination {
   unlock_cost: number;
   cover_url: string | null;
   unlocked?: boolean;
+  spot_count?: number;
 }
 
 export interface Spot {

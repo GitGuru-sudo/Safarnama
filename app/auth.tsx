@@ -1,15 +1,5 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from 'react';
-import {
-  Animated,
-  Easing,
   ImageBackground,
   KeyboardAvoidingView,
   Platform,
@@ -19,48 +9,42 @@ import {
   Text,
   TextInput,
   View,
-  type GestureResponderEvent,
-  type PressableProps,
-  type StyleProp,
-  type ViewStyle,
 } from 'react-native';
+import Animated, {
+  Easing,
+  FadeIn,
+  interpolateColor,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import { Redirect, useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import LottieView from 'lottie-react-native';
-import { useTheme } from '@/store/session';
-import { Button, Card, Screen } from '@/components/ui';
+import { Lock, Mail } from 'lucide-react-native';
+import { useTheme, type ThemeColors } from '@/store/session';
+import { Button, Screen } from '@/components/ui';
 import { BrandMark } from '@/components/BrandMark';
 import { supabase } from '@/lib/supabase';
 import { friendlyError } from '@/lib/errorMapper';
 import { withRetry } from '@/lib/request';
+import { hapticError, hapticSelection, hapticSuccess, SPRING_SNAPPY } from '@/lib/motion';
 
 WebBrowser.maybeCompleteAuthSession();
 
 const confettiSource = require('../assets/lottie/confetti.json');
-const loadingSource = require('../assets/lottie/loading.json');
 const travelSource = require('../assets/lottie/travel.json');
 
-const ONLINE_COUNT = 1248;
 const SUCCESS_DELAY_MS = 1100;
-const BORDER_COLOR = 'rgba(148, 163, 184, 0.28)';
-const MUTED_COLOR = '#94A3B8';
-const DARK_TEXT = '#061C1A';
 
 type Mode = 'login' | 'signup';
 type BusyAction = 'credentials' | 'google' | 'reset' | null;
 type MessageTone = 'error' | 'info';
-
-async function hapticImpact(style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) {
-  if (Platform.OS === 'web') return;
-  try {
-    await Haptics.impactAsync(style);
-  } catch {
-    // Haptics are a nice-to-have and can be unavailable on some devices.
-  }
-}
 
 function getPasswordStrength(value: string) {
   if (!value) return 0;
@@ -73,129 +57,19 @@ function getPasswordStrength(value: string) {
   return score;
 }
 
-function getStrengthMeta(score: number) {
-  if (score >= 5) return { label: 'Excellent', color: '#22C55E' };
-  if (score === 4) return { label: 'Strong', color: '#4ADE80' };
-  if (score === 3) return { label: 'Good', color: '#FACC15' };
-  if (score === 2) return { label: 'Fair', color: '#FB923C' };
-  return { label: 'Weak', color: '#F87171' };
-}
-
-function ScalePress({
-  children,
-  style,
-  containerStyle,
-  haptic = true,
-  disabled,
-  onPressIn,
-  onPressOut,
-  ...props
-}: Omit<PressableProps, 'style' | 'children'> & {
-  children: ReactNode;
-  style?: StyleProp<ViewStyle>;
-  containerStyle?: StyleProp<ViewStyle>;
-  haptic?: boolean;
-}) {
-  const scale = useRef(new Animated.Value(1)).current;
-
-  const handlePressIn = (event: GestureResponderEvent) => {
-    if (!disabled) {
-      if (haptic) void hapticImpact();
-      Animated.spring(scale, {
-        toValue: 0.96,
-        friction: 7,
-        tension: 140,
-        useNativeDriver: true,
-      }).start();
-    }
-    onPressIn?.(event);
-  };
-
-  const handlePressOut = (event: GestureResponderEvent) => {
-    Animated.spring(scale, {
-      toValue: 1,
-      friction: 7,
-      tension: 140,
-      useNativeDriver: true,
-    }).start();
-    onPressOut?.(event);
-  };
-
-  return (
-    <Animated.View
-      style={[
-        containerStyle,
-        disabled ? { opacity: 0.6 } : null,
-        { transform: [{ scale }] },
-      ]}
-    >
-      <Pressable
-        {...props}
-        disabled={disabled}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        style={style}
-      >
-        {children}
-      </Pressable>
-    </Animated.View>
-  );
-}
-
-function AnimatedButton({ children, disabled, loading, ...props }: ComponentProps<typeof Button>) {
-  const scale = useRef(new Animated.Value(1)).current;
-
-  const handlePressIn = () => {
-    if (disabled || loading) return;
-    void hapticImpact();
-    Animated.spring(scale, {
-      toValue: 0.97,
-      friction: 7,
-      tension: 140,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  const handlePressOut = () => {
-    Animated.spring(scale, {
-      toValue: 1,
-      friction: 7,
-      tension: 140,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  return (
-    <Animated.View style={{ transform: [{ scale }] }}>
-      <Button
-        {...props}
-        disabled={disabled}
-        loading={loading}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-      >
-        {children}
-      </Button>
-    </Animated.View>
-  );
-}
-
-function ButtonSpinner() {
-  return (
-    <LottieView
-      source={loadingSource}
-      autoPlay
-      loop
-      style={styles.buttonSpinner}
-      webStyle={{ width: 26, height: 26 }}
-    />
-  );
+function getStrengthMeta(score: number, colors: ThemeColors) {
+  if (score >= 5) return { label: 'Excellent', color: colors.success };
+  if (score === 4) return { label: 'Strong', color: colors.success };
+  if (score === 3) return { label: 'Good', color: colors.gold };
+  if (score === 2) return { label: 'Fair', color: colors.accent };
+  return { label: 'Weak', color: colors.danger };
 }
 
 export default function AuthScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
-  const accent = colors.primary;
+  const { colors, session } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const reduced = useReducedMotion();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -207,73 +81,35 @@ export default function AuthScreen() {
   const [focused, setFocused] = useState<'email' | 'password' | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [trackWidth, setTrackWidth] = useState(0);
+  const [strengthTrackWidth, setStrengthTrackWidth] = useState(0);
 
-  // Entrance animation
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(28)).current;
-  const scaleAnim = useRef(new Animated.Value(0.96)).current;
-
-  // Small loop animations
-  const onlinePulse = useRef(new Animated.Value(1)).current;
-  const strengthProgress = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    const entrance = Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 650,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 550,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(scaleAnim, {
-        toValue: 1,
-        duration: 550,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]);
-    entrance.start();
-    return () => entrance.stop();
-  }, [fadeAnim, slideAnim, scaleAnim]);
-
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(onlinePulse, {
-          toValue: 0.35,
-          duration: 900,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(onlinePulse, {
-          toValue: 1,
-          duration: 900,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [onlinePulse]);
+  const shake = useSharedValue(0);
+  const modeAnim = useSharedValue(0);
+  const emailFocus = useSharedValue(0);
+  const passwordFocus = useSharedValue(0);
+  const strengthWidth = useSharedValue(0);
 
   const passwordStrength = useMemo(() => getPasswordStrength(password), [password]);
-  const strengthMeta = getStrengthMeta(passwordStrength);
+  const strengthMeta = getStrengthMeta(passwordStrength, colors);
+  const pillWidth = trackWidth > 0 ? (trackWidth - 8) / 2 : 0;
 
   useEffect(() => {
-    Animated.timing(strengthProgress, {
-      toValue: password ? passwordStrength : 0,
-      duration: 260,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [password, passwordStrength, strengthProgress]);
+    modeAnim.value = reduced ? (mode === 'signup' ? 1 : 0) : withSpring(mode === 'signup' ? 1 : 0, SPRING_SNAPPY);
+  }, [mode, modeAnim, reduced]);
+
+  useEffect(() => {
+    emailFocus.value = withTiming(focused === 'email' ? 1 : 0, { duration: 180, easing: Easing.out(Easing.quad) });
+  }, [emailFocus, focused]);
+
+  useEffect(() => {
+    passwordFocus.value = withTiming(focused === 'password' ? 1 : 0, { duration: 180, easing: Easing.out(Easing.quad) });
+  }, [focused, passwordFocus]);
+
+  useEffect(() => {
+    const target = password ? strengthTrackWidth * (passwordStrength / 5) : 0;
+    strengthWidth.value = reduced ? target : withTiming(target, { duration: 260, easing: Easing.out(Easing.cubic) });
+  }, [password, passwordStrength, reduced, strengthTrackWidth, strengthWidth]);
 
   // Give the confetti a moment to pop before moving into the app.
   useEffect(() => {
@@ -284,21 +120,47 @@ export default function AuthScreen() {
     return () => clearTimeout(timer);
   }, [success, router]);
 
+  const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
+  const modePillStyle = useAnimatedStyle(() => ({ transform: [{ translateX: modeAnim.value * pillWidth }] }));
+  const emailBorderStyle = useAnimatedStyle(() => ({
+    borderColor: interpolateColor(emailFocus.value, [0, 1], [colors.inputBorder, colors.primary]),
+  }));
+  const passwordBorderStyle = useAnimatedStyle(() => ({
+    borderColor: interpolateColor(passwordFocus.value, [0, 1], [colors.inputBorder, colors.primary]),
+  }));
+  const strengthFillStyle = useAnimatedStyle(() => ({ width: strengthWidth.value }));
+
   const showMessage = useCallback((text: string, tone: MessageTone = 'error') => {
     setMessage(text);
     setMessageTone(tone);
   }, []);
 
+  const triggerError = useCallback(
+    (text: string) => {
+      showMessage(text, 'error');
+      void hapticError();
+      if (reduced) return;
+      shake.value = withSequence(
+        withTiming(-7, { duration: 50 }),
+        withTiming(7, { duration: 50 }),
+        withTiming(-4, { duration: 50 }),
+        withTiming(4, { duration: 50 }),
+        withTiming(0, { duration: 50 }),
+      );
+    },
+    [reduced, shake, showMessage],
+  );
+
   const celebrate = useCallback(() => {
     setShowConfetti(true);
-    if (Platform.OS !== 'web') {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-    }
+    void hapticSuccess();
     setSuccess(true);
   }, []);
 
   const switchMode = (nextMode: Mode) => {
     if (busy) return;
+    if (nextMode === mode) return;
+    void hapticSelection();
     setMode(nextMode);
     setMessage('');
   };
@@ -307,15 +169,15 @@ export default function AuthScreen() {
     if (busy) return;
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
-      showMessage('Email and password are required');
+      triggerError('Email and password are required.');
       return;
     }
     if (!/^\S+@\S+\.\S+$/.test(trimmedEmail)) {
-      showMessage('Enter a valid email address.');
+      triggerError('Enter a valid email address.');
       return;
     }
     if (mode === 'signup' && password.length < 6) {
-      showMessage('Password must be at least 6 characters.');
+      triggerError('Password must be at least 6 characters.');
       return;
     }
 
@@ -346,7 +208,7 @@ export default function AuthScreen() {
       didSucceed = true;
       celebrate();
     } catch (error) {
-      showMessage(friendlyError(error));
+      triggerError(friendlyError(error));
     } finally {
       if (!didSucceed) setBusy(null);
     }
@@ -356,7 +218,7 @@ export default function AuthScreen() {
     if (busy) return;
     const trimmedEmail = email.trim();
     if (!/^\S+@\S+\.\S+$/.test(trimmedEmail)) {
-      showMessage('Enter your email above, then tap Forgot password.');
+      triggerError('Enter your email above, then tap Forgot password.');
       return;
     }
 
@@ -374,7 +236,7 @@ export default function AuthScreen() {
       if (error) throw error;
       showMessage('Password reset link sent. Check your inbox.', 'info');
     } catch (error) {
-      showMessage(friendlyError(error));
+      triggerError(friendlyError(error));
     } finally {
       setBusy(null);
     }
@@ -423,11 +285,13 @@ export default function AuthScreen() {
       didSucceed = true;
       celebrate();
     } catch (error) {
-      showMessage(friendlyError(error));
+      triggerError(friendlyError(error));
     } finally {
       if (!didSucceed) setBusy(null);
     }
   };
+
+  if (session) return <Redirect href="/" />;
 
   const isBusy = busy !== null;
 
@@ -441,7 +305,7 @@ export default function AuthScreen() {
         imageStyle={styles.backgroundImage}
       >
         <LinearGradient
-          colors={['rgba(11,18,32,0.86)', 'rgba(11,18,32,0.97)']}
+          colors={[colors.authGradientStart, colors.authGradientEnd]}
           style={styles.gradient}
         >
           <KeyboardAvoidingView
@@ -453,15 +317,7 @@ export default function AuthScreen() {
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
-              <Animated.View
-                style={[
-                  styles.shell,
-                  {
-                    opacity: fadeAnim,
-                    transform: [{ translateY: slideAnim }, { scale: scaleAnim }],
-                  },
-                ]}
-              >
+              <Animated.View entering={FadeIn.duration(320)} style={styles.shell}>
                 <View style={styles.brandRow}>
                   <BrandMark size={64} framed />
                   <View style={styles.brandCopy}>
@@ -479,233 +335,198 @@ export default function AuthScreen() {
                       source={travelSource}
                       autoPlay
                       loop
+                      speed={reduced ? 0 : 1}
                       style={styles.travelArt}
                       webStyle={{ width: 58, height: 58 }}
                     />
                   </View>
                 </View>
 
-                <Card style={styles.card}>
-                  {/* Mode toggle */}
-                  <View style={styles.modeRow}>
-                    <ScalePress
-                      onPress={() => switchMode('login')}
-                      disabled={isBusy}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: mode === 'login' }}
-                      containerStyle={styles.modePress}
-                      style={[
-                        styles.modeButton,
-                        { borderColor: mode === 'login' ? accent : BORDER_COLOR },
-                        mode === 'login' && { backgroundColor: accent },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.modeText,
-                          mode === 'login' && styles.modeTextActive,
-                        ]}
-                      >
-                        Sign in
-                      </Text>
-                    </ScalePress>
-
-                    <ScalePress
-                      onPress={() => switchMode('signup')}
-                      disabled={isBusy}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: mode === 'signup' }}
-                      containerStyle={styles.modePress}
-                      style={[
-                        styles.modeButton,
-                        { borderColor: mode === 'signup' ? accent : BORDER_COLOR },
-                        mode === 'signup' && { backgroundColor: accent },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.modeText,
-                          mode === 'signup' && styles.modeTextActive,
-                        ]}
-                      >
-                        Create account
-                      </Text>
-                    </ScalePress>
-                  </View>
-
-                  <View style={styles.form}>
+                <View style={styles.card}>
+                  <Animated.View style={shakeStyle}>
                     <View
-                      style={[
-                        styles.inputWrap,
-                        { borderColor: focused === 'email' ? accent : BORDER_COLOR },
-                      ]}
+                      style={styles.modeTrack}
+                      onLayout={(event) => setTrackWidth(event.nativeEvent.layout.width)}
+                      accessibilityRole="tablist"
                     >
-                      <TextInput
-                        value={email}
-                        onChangeText={setEmail}
-                        placeholder="Email address"
-                        placeholderTextColor="#64748B"
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        autoComplete="email"
-                        textContentType="emailAddress"
-                        returnKeyType="next"
-                        editable={!isBusy}
-                        onFocus={() => setFocused('email')}
-                        onBlur={() => setFocused(null)}
-                        style={styles.input}
-                        accessibilityLabel="Email address"
+                      <Animated.View
+                        style={[
+                          styles.modePill,
+                          { width: pillWidth },
+                          modePillStyle,
+                        ]}
                       />
-                    </View>
-
-                    <View
-                      style={[
-                        styles.passwordContainer,
-                        { borderColor: focused === 'password' ? accent : BORDER_COLOR },
-                      ]}
-                    >
-                      <TextInput
-                        value={password}
-                        onChangeText={setPassword}
-                        placeholder="Password"
-                        placeholderTextColor="#64748B"
-                        secureTextEntry={!showPassword}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                        textContentType={mode === 'login' ? 'password' : 'newPassword'}
-                        returnKeyType="done"
-                        onSubmitEditing={() => {
-                          void submit();
-                        }}
-                        editable={!isBusy}
-                        onFocus={() => setFocused('password')}
-                        onBlur={() => setFocused(null)}
-                        style={[styles.input, styles.passwordInput]}
-                        accessibilityLabel="Password"
-                      />
-                      <ScalePress
-                        onPress={() => setShowPassword((visible) => !visible)}
-                        haptic={false}
+                      <Pressable
+                        onPress={() => switchMode('login')}
                         disabled={isBusy}
-                        accessibilityRole="button"
-                        accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-                        style={styles.eyeButton}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: mode === 'login' }}
+                        style={styles.modeButton}
                       >
-                        <Text style={styles.eyeText}>{showPassword ? 'Hide' : 'Show'}</Text>
-                      </ScalePress>
+                        <Text style={[styles.modeText, mode === 'login' && styles.modeTextActive]}>
+                          Sign in
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => switchMode('signup')}
+                        disabled={isBusy}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: mode === 'signup' }}
+                        style={styles.modeButton}
+                      >
+                        <Text style={[styles.modeText, mode === 'signup' && styles.modeTextActive]}>
+                          Create account
+                        </Text>
+                      </Pressable>
                     </View>
 
-                    {mode === 'signup' && password.length > 0 ? (
-                      <View style={styles.strengthBlock}>
-                        <View style={styles.strengthTrack}>
-                          <Animated.View
-                            style={[
-                              styles.strengthFill,
-                              {
-                                backgroundColor: strengthMeta.color,
-                                width: strengthProgress.interpolate({
-                                  inputRange: [0, 5],
-                                  outputRange: ['0%', '100%'],
-                                }),
-                              },
-                            ]}
-                          />
+                    <View style={styles.form}>
+                      <Animated.View style={[styles.inputWrap, emailBorderStyle]}>
+                        <Mail size={18} color={focused === 'email' ? colors.primary : colors.muted} />
+                        <TextInput
+                          value={email}
+                          onChangeText={setEmail}
+                          placeholder="Email address"
+                          placeholderTextColor={colors.placeholder}
+                          keyboardType="email-address"
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                          autoComplete="email"
+                          textContentType="emailAddress"
+                          returnKeyType="next"
+                          editable={!isBusy}
+                          onFocus={() => setFocused('email')}
+                          onBlur={() => setFocused(null)}
+                          style={styles.input}
+                          accessibilityLabel="Email address"
+                        />
+                      </Animated.View>
+
+                      <Animated.View style={[styles.inputWrap, passwordBorderStyle]}>
+                        <Lock
+                          size={18}
+                          color={focused === 'password' ? colors.primary : colors.muted}
+                        />
+                        <TextInput
+                          value={password}
+                          onChangeText={setPassword}
+                          placeholder="Password"
+                          placeholderTextColor={colors.placeholder}
+                          secureTextEntry={!showPassword}
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                          textContentType={mode === 'login' ? 'password' : 'newPassword'}
+                          returnKeyType="done"
+                          onSubmitEditing={() => void submit()}
+                          editable={!isBusy}
+                          onFocus={() => setFocused('password')}
+                          onBlur={() => setFocused(null)}
+                          style={styles.input}
+                          accessibilityLabel="Password"
+                        />
+                        <Pressable
+                          onPress={() => setShowPassword((visible) => !visible)}
+                          disabled={isBusy}
+                          accessibilityRole="button"
+                          accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                          hitSlop={8}
+                          style={styles.eyeButton}
+                        >
+                          <Text style={styles.eyeText}>{showPassword ? 'Hide' : 'Show'}</Text>
+                        </Pressable>
+                      </Animated.View>
+
+                      {mode === 'signup' && password.length > 0 ? (
+                        <View style={styles.strengthBlock}>
+                          <View
+                            style={styles.strengthTrack}
+                            onLayout={(event) => setStrengthTrackWidth(event.nativeEvent.layout.width)}
+                          >
+                            <Animated.View
+                              style={[
+                                styles.strengthFill,
+                                { backgroundColor: strengthMeta.color },
+                                strengthFillStyle,
+                              ]}
+                            />
+                          </View>
+                          <Text style={[styles.strengthLabel, { color: strengthMeta.color }]}>
+                            {strengthMeta.label}
+                          </Text>
                         </View>
-                        <Text style={[styles.strengthLabel, { color: strengthMeta.color }]}>
-                          {strengthMeta.label}
-                        </Text>
-                      </View>
-                    ) : null}
+                      ) : null}
 
-                    {mode === 'login' ? (
-                      <ScalePress
-                        onPress={() => {
-                          void forgotPassword();
-                        }}
-                        haptic={false}
-                        disabled={isBusy}
-                        accessibilityRole="link"
-                        accessibilityLabel="Forgot password"
-                        containerStyle={styles.forgotWrap}
-                        style={styles.forgotButton}
-                      >
-                        <Text style={styles.forgotText}>
-                          {busy === 'reset' ? 'Sending reset link...' : 'Forgot password?'}
-                        </Text>
-                      </ScalePress>
-                    ) : null}
+                      {mode === 'login' ? (
+                        <Pressable
+                          onPress={() => void forgotPassword()}
+                          disabled={isBusy}
+                          accessibilityRole="link"
+                          accessibilityLabel="Forgot password"
+                          hitSlop={8}
+                          style={styles.forgotButton}
+                        >
+                          <Text style={styles.forgotText}>
+                            {busy === 'reset' ? 'Sending reset link...' : 'Forgot password?'}
+                          </Text>
+                        </Pressable>
+                      ) : null}
 
-                    {message ? (
-                      <View
-                        style={[
-                          styles.messageBox,
-                          messageTone === 'error'
-                            ? styles.messageError
-                            : styles.messageInfo,
-                        ]}
-                      >
-                        <Text
+                      {message ? (
+                        <View
+                          accessibilityRole="alert"
                           style={[
-                            styles.messageText,
-                            { color: messageTone === 'error' ? '#FCA5A5' : '#5EEAD4' },
+                            styles.messageBox,
+                            messageTone === 'error' ? styles.messageError : styles.messageInfo,
                           ]}
                         >
-                          {message}
-                        </Text>
-                      </View>
-                    ) : null}
+                          <Text
+                            style={[
+                              styles.messageText,
+                              { color: messageTone === 'error' ? colors.danger : colors.primary },
+                            ]}
+                          >
+                            {message}
+                          </Text>
+                        </View>
+                      ) : null}
 
-                    <AnimatedButton
-                      onPress={() => {
-                        void submit();
-                      }}
-                      loading={busy === 'credentials'}
-                      disabled={isBusy && busy !== 'credentials'}
-                      style={styles.primaryButton}
-                      loadingIndicator={<ButtonSpinner />}
-                    >
-                      {mode === 'login' ? 'Sign in' : 'Create account'}
-                    </AnimatedButton>
+                      <Button
+                        onPress={() => void submit()}
+                        loading={busy === 'credentials'}
+                        loadingLabel={mode === 'login' ? 'Connecting...' : 'Creating account...'}
+                        disabled={isBusy && busy !== 'credentials'}
+                        style={styles.primaryButton}
+                      >
+                        {mode === 'login' ? 'Sign in' : 'Create account'}
+                      </Button>
 
-                    <AnimatedButton
-                      variant="ghost"
-                      onPress={() => {
-                        void googleSignIn();
-                      }}
-                      loading={busy === 'google'}
-                      disabled={isBusy && busy !== 'google'}
-                      style={styles.googleButton}
-                      loadingIndicator={<ButtonSpinner />}
-                    >
-                      <Text style={styles.googleLabel}>Continue with Google</Text>
-                    </AnimatedButton>
-
-                    <ScalePress
-                      onPress={() => router.replace('/onboarding')}
-                      disabled={isBusy}
-                      accessibilityRole="button"
-                      containerStyle={styles.tertiaryWrap}
-                      style={styles.tertiaryButton}
-                    >
-                      <Text style={styles.tertiaryText}>Try without account</Text>
-                    </ScalePress>
-                  </View>
-                </Card>
+                      <Button
+                        variant="secondary"
+                        onPress={() => void googleSignIn()}
+                        loading={busy === 'google'}
+                        loadingLabel="Connecting..."
+                        disabled={isBusy && busy !== 'google'}
+                        style={styles.googleButton}
+                      >
+                        Continue with Google
+                      </Button>
+                    </View>
+                  </Animated.View>
+                </View>
 
                 <View style={styles.legalWrap}>
                   <Text style={styles.legalText}>
                     By continuing, you agree to our{' '}
-                    <Text style={[styles.legalLink, { color: accent }]}>Terms</Text> and{' '}
-                    <Text style={[styles.legalLink, { color: accent }]}>Privacy Policy</Text>
+                    <Text style={[styles.legalLink, { color: colors.primary }]}>Terms</Text> and{' '}
+                    <Text style={[styles.legalLink, { color: colors.primary }]}>Privacy Policy</Text>
                   </Text>
                 </View>
 
-                <View style={styles.socialProof}>
-                  <Animated.View style={[styles.onlineDot, { opacity: onlinePulse }]} />
-                  <Text style={styles.socialProofText}>
-                    {ONLINE_COUNT.toLocaleString()} travellers online right now
+                <View style={styles.valueStrip}>
+                  <View style={styles.valueDot} />
+                  <Text style={styles.valueText}>
+                    Verified traveller circles · Curated local spots · Zero spam
                   </Text>
                 </View>
               </Animated.View>
@@ -731,264 +552,243 @@ export default function AuthScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: '#0B1220',
-  },
-  flex: {
-    flex: 1,
-  },
-  background: {
-    flex: 1,
-  },
-  backgroundImage: {
-    opacity: 0.22,
-  },
-  gradient: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    alignItems: 'center',
-    paddingHorizontal: 22,
-    paddingTop: 52,
-    paddingBottom: 32,
-  },
-  shell: {
-    width: '100%',
-    maxWidth: 460,
-  },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    marginBottom: 12,
-  },
-  brandCopy: {
-    flex: 1,
-  },
-  brandTitle: {
-    color: '#FFFFFF',
-    fontFamily: 'Poppins_600SemiBold',
-    fontSize: 34,
-    letterSpacing: -0.6,
-  },
-  brandKicker: {
-    color: '#5EEAD4',
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 10,
-    letterSpacing: 2.2,
-    marginTop: 2,
-  },
-  taglineRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 22,
-    gap: 8,
-  },
-  tagline: {
-    flex: 1,
-    color: '#D1FAE5',
-    fontFamily: 'Inter_400Regular',
-    fontSize: 16,
-    lineHeight: 23,
-  },
-  travelArt: {
-    width: 58,
-    height: 58,
-  },
-  card: {
-    borderRadius: 24,
-    borderColor: 'rgba(148, 163, 184, 0.2)',
-    backgroundColor: 'rgba(17, 26, 46, 0.86)',
-    padding: 20,
-    shadowColor: '#000000',
-    shadowOpacity: 0.35,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 8,
-  },
-  modeRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 22,
-  },
-  modePress: {
-    flex: 1,
-  },
-  modeButton: {
-    paddingVertical: 13,
-    paddingHorizontal: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 999,
-    borderWidth: 1.5,
-  },
-  modeText: {
-    color: MUTED_COLOR,
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 14,
-  },
-  modeTextActive: {
-    color: DARK_TEXT,
-  },
-  form: {
-    gap: 14,
-  },
-  inputWrap: {
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    borderWidth: 1,
-    borderRadius: 16,
-  },
-  passwordContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    borderWidth: 1,
-    borderRadius: 16,
-  },
-  input: {
-    color: '#FFFFFF',
-    fontFamily: 'Inter_400Regular',
-    fontSize: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 15,
-    outlineWidth: 0,
-  },
-  passwordInput: {
-    flex: 1,
-  },
-  eyeButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  eyeText: {
-    color: '#2DD4BF',
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 13,
-  },
-  strengthBlock: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  strengthTrack: {
-    flex: 1,
-    height: 6,
-    backgroundColor: 'rgba(148, 163, 184, 0.22)',
-    borderRadius: 999,
-    overflow: 'hidden',
-  },
-  strengthFill: {
-    height: '100%',
-    borderRadius: 999,
-  },
-  strengthLabel: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 12,
-    minWidth: 58,
-    textAlign: 'right',
-  },
-  forgotWrap: {
-    alignSelf: 'flex-end',
-  },
-  forgotButton: {
-    paddingVertical: 2,
-    paddingHorizontal: 2,
-  },
-  forgotText: {
-    color: MUTED_COLOR,
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 13,
-  },
-  messageBox: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  messageError: {
-    backgroundColor: 'rgba(248, 113, 113, 0.10)',
-    borderColor: 'rgba(248, 113, 113, 0.28)',
-  },
-  messageInfo: {
-    backgroundColor: 'rgba(45, 212, 191, 0.10)',
-    borderColor: 'rgba(45, 212, 191, 0.28)',
-  },
-  messageText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  primaryButton: {
-    height: 52,
-    borderRadius: 16,
-  },
-  googleButton: {
-    height: 52,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: BORDER_COLOR,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-  },
-  googleLabel: {
-    color: '#F8FAFC',
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 15,
-  },
-  buttonSpinner: {
-    width: 26,
-    height: 26,
-  },
-  tertiaryWrap: {
-    alignSelf: 'center',
-  },
-  tertiaryButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  tertiaryText: {
-    color: MUTED_COLOR,
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 13,
-  },
-  legalWrap: {
-    paddingHorizontal: 10,
-    marginTop: 22,
-  },
-  legalText: {
-    color: '#64748B',
-    fontFamily: 'Inter_400Regular',
-    fontSize: 12,
-    lineHeight: 18,
-    textAlign: 'center',
-  },
-  legalLink: {
-    textDecorationLine: 'underline',
-  },
-  socialProof: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 18,
-  },
-  onlineDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#4ADE80',
-  },
-  socialProofText: {
-    color: MUTED_COLOR,
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-  },
-  confetti: {
-    width: '100%',
-    height: '100%',
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    flex: {
+      flex: 1,
+    },
+    background: {
+      flex: 1,
+    },
+    backgroundImage: {
+      opacity: 0.22,
+    },
+    gradient: {
+      flex: 1,
+    },
+    scrollContent: {
+      flexGrow: 1,
+      alignItems: 'center',
+      paddingHorizontal: 22,
+      paddingTop: 52,
+      paddingBottom: 32,
+    },
+    shell: {
+      width: '100%',
+      maxWidth: 460,
+    },
+    brandRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+      marginBottom: 12,
+    },
+    brandCopy: {
+      flex: 1,
+    },
+    brandTitle: {
+      color: colors.text,
+      fontFamily: 'Poppins_600SemiBold',
+      fontSize: 34,
+      letterSpacing: -0.6,
+    },
+    brandKicker: {
+      color: colors.accent,
+      fontFamily: 'Inter_600SemiBold',
+      fontSize: 10,
+      letterSpacing: 2.2,
+      marginTop: 2,
+    },
+    taglineRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 22,
+      gap: 8,
+    },
+    tagline: {
+      flex: 1,
+      color: colors.muted,
+      fontFamily: 'Inter_400Regular',
+      fontSize: 16,
+      lineHeight: 23,
+    },
+    travelArt: {
+      width: 58,
+      height: 58,
+    },
+    card: {
+      borderRadius: 24,
+      borderColor: colors.glassBorder,
+      borderWidth: 1,
+      backgroundColor: colors.glass,
+      padding: 20,
+    },
+    modeTrack: {
+      flexDirection: 'row',
+      height: 46,
+      borderRadius: 999,
+      backgroundColor: colors.input,
+      borderWidth: 1,
+      borderColor: colors.inputBorder,
+      padding: 4,
+      position: 'relative',
+      marginBottom: 22,
+    },
+    modePill: {
+      position: 'absolute',
+      top: 4,
+      bottom: 4,
+      left: 4,
+      borderRadius: 999,
+      backgroundColor: colors.primary,
+    },
+    modeButton: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 1,
+    },
+    modeText: {
+      color: colors.muted,
+      fontFamily: 'Inter_600SemiBold',
+      fontSize: 14,
+    },
+    modeTextActive: {
+      color: colors.onPrimary,
+    },
+    form: {
+      gap: 14,
+    },
+    inputWrap: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.input,
+      borderWidth: 1,
+      borderRadius: 16,
+      paddingHorizontal: 14,
+      gap: 10,
+    },
+    input: {
+      flex: 1,
+      color: colors.text,
+      fontFamily: 'Inter_400Regular',
+      fontSize: 16,
+      paddingVertical: 15,
+      outlineWidth: 0,
+    },
+    eyeButton: {
+      paddingVertical: 8,
+      paddingHorizontal: 2,
+    },
+    eyeText: {
+      color: colors.primary,
+      fontFamily: 'Inter_600SemiBold',
+      fontSize: 13,
+    },
+    strengthBlock: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+    },
+    strengthTrack: {
+      flex: 1,
+      height: 6,
+      backgroundColor: colors.border,
+      borderRadius: 999,
+      overflow: 'hidden',
+    },
+    strengthFill: {
+      height: '100%',
+      borderRadius: 999,
+    },
+    strengthLabel: {
+      fontFamily: 'Inter_600SemiBold',
+      fontSize: 12,
+      minWidth: 58,
+      textAlign: 'right',
+    },
+    forgotButton: {
+      alignSelf: 'flex-end',
+      paddingVertical: 2,
+      paddingHorizontal: 2,
+    },
+    forgotText: {
+      color: colors.muted,
+      fontFamily: 'Inter_600SemiBold',
+      fontSize: 13,
+    },
+    messageBox: {
+      borderRadius: 12,
+      borderWidth: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+    },
+    messageError: {
+      backgroundColor: colors.dangerSoft,
+      borderColor: colors.dangerBorder,
+    },
+    messageInfo: {
+      backgroundColor: colors.primarySoft,
+      borderColor: colors.primaryBorder,
+    },
+    messageText: {
+      fontFamily: 'Inter_400Regular',
+      fontSize: 13,
+      lineHeight: 18,
+    },
+    primaryButton: {
+      minHeight: 52,
+      borderRadius: 16,
+    },
+    googleButton: {
+      minHeight: 52,
+      borderRadius: 16,
+      borderColor: colors.borderStrong,
+      backgroundColor: colors.overlay,
+    },
+    legalWrap: {
+      paddingHorizontal: 10,
+      marginTop: 22,
+    },
+    legalText: {
+      color: colors.muted,
+      fontFamily: 'Inter_400Regular',
+      fontSize: 12,
+      lineHeight: 18,
+      textAlign: 'center',
+    },
+    legalLink: {
+      textDecorationLine: 'underline',
+    },
+    valueStrip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      marginTop: 18,
+      paddingHorizontal: 8,
+    },
+    valueDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: colors.primary,
+    },
+    valueText: {
+      color: colors.muted,
+      fontFamily: 'Inter_400Regular',
+      fontSize: 12,
+      lineHeight: 18,
+      flexShrink: 1,
+      textAlign: 'center',
+    },
+    confetti: {
+      width: '100%',
+      height: '100%',
+    },
+  });
+}
